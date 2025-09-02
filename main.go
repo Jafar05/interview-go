@@ -1,32 +1,72 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"hash/fnv"
+	"sync"
+)
 
-func main() {
-	// Тестовые случаи
-	testCases := []struct {
-		nums1, nums2 []int
-	}{
-		{[]int{1, 2, 2, 1}, []int{2, 2}}, // [2, 2]
+func hasher(k string) int {
+	sha := fnv.New32a()
+	_, _ = sha.Write([]byte(k))
+	return int(sha.Sum32())
+}
+
+type Cache interface {
+	Set(k string, v string)
+	Get(k string) (string, bool)
+}
+
+type InMemoryCache struct {
+	shards []Shard
+}
+
+func (c *InMemoryCache) Set(k string, v string) {
+	shardId := hasher(k) % len(c.shards)
+	fmt.Println("shardId===", shardId)
+	c.shards[shardId].Set(k, v)
+}
+
+func (c *InMemoryCache) Get(k string) (string, bool) {
+	shardId := hasher(k) % len(c.shards)
+	data, ok := c.shards[shardId].Get(k)
+
+	return data, ok
+}
+
+type Shard struct {
+	data map[string]string
+	m    sync.RWMutex
+}
+
+func (s *Shard) Set(k string, v string) {
+	s.m.Lock()
+	defer s.m.Unlock()
+	s.data[k] = v
+}
+
+func (s *Shard) Get(k string) (string, bool) {
+	s.m.RLock()
+	defer s.m.RUnlock()
+	val, ok := s.data[k]
+
+	return val, ok
+}
+
+func NewInMemoryCache(numShard int) *InMemoryCache {
+	shard := make([]Shard, 0, numShard)
+	for i := 0; i < numShard; i++ {
+		shard = append(shard, Shard{data: make(map[string]string)})
 	}
-
-	for _, test := range testCases {
-		result := intersect(test.nums1, test.nums2)
-		fmt.Printf("nums1: %v, nums2: %v -> %v\n", test.nums1, test.nums2, result)
+	return &InMemoryCache{
+		shards: shard,
 	}
 }
-func intersect(nums1 []int, nums2 []int) []int {
-	hash := make(map[int]int)
-	res := []int{}
-	for _, num := range nums1 {
-		hash[num]++
-	}
-	fmt.Println(hash)
-	for _, num := range nums2 {
-		if hash[num] > 0 {
-			res = append(res, num)
-			hash[num]--
-		}
-	}
-	return res
+
+func main() {
+	cache := NewInMemoryCache(10)
+	cache.Set("foo", "bar")
+	cache.Set("foo1", "bar")
+	cache.Set("baz", "foo_baz")
+	cache.Set("bar", "baz")
 }

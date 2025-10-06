@@ -1,7 +1,6 @@
 package tasks
 
 import (
-	"fmt"
 	"hash/fnv"
 	"sync"
 )
@@ -23,7 +22,6 @@ type InMemoryCache struct {
 
 func (c *InMemoryCache) Set(k string, v string) {
 	shardId := hasher(k) % len(c.shards)
-	fmt.Println("shardId===", shardId)
 	c.shards[shardId].Set(k, v)
 }
 

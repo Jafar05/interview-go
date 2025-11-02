@@ -73,34 +73,34 @@ func main() {
 
 // Решение
 func getChampions(statistics [][]Statistic) Result {
-	resSteps := make(map[int]int)
-	participation := make(map[int]int)
+	totalSteps := make(map[int]int)
+	userDays := make(map[int]map[int]bool)
 
-	for _, day := range statistics {
-		dayBeen := make(map[int]bool)
-		for _, static := range day {
-			resSteps[static.UserID] += static.Steps
-			if !dayBeen[static.UserID] {
-				participation[static.UserID]++
-				dayBeen[static.UserID] = true
+	for dayIndex, dayStats := range statistics {
+		for _, stat := range dayStats {
+			totalSteps[stat.UserID] += stat.Steps
+
+			if userDays[stat.UserID] == nil {
+				userDays[stat.UserID] = make(map[int]bool)
 			}
+			userDays[stat.UserID][dayIndex] = true
 		}
 	}
 
-	maxStep := 0
-	champions := []int{}
 	totalDays := len(statistics)
+	maxSteps := 0
+	var champions []int
 
-	for user, day := range participation {
-		if totalDays == day {
-			if resSteps[user] > maxStep {
-				maxStep = resSteps[user]
-				champions = []int{user}
-			} else if resSteps[user] == maxStep {
-				champions = append(champions, user)
+	for userID, steps := range totalSteps {
+		if len(userDays[userID]) == totalDays {
+			if steps > maxSteps {
+				maxSteps = steps
+				champions = []int{userID}
+			} else if steps == maxSteps {
+				champions = append(champions, userID)
 			}
 		}
 	}
 
-	return Result{UserIDs: champions, Steps: maxStep}
+	return Result{UserIDs: champions, Steps: maxSteps}
 }

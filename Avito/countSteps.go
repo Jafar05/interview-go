@@ -43,10 +43,6 @@ type Result struct {
 	Steps   int
 }
 
-func getChampions(statistics [][]Statistic) Result {
-
-}
-
 func main() {
 	fmt.Println("example 1", reflect.DeepEqual(
 		getChampions(
@@ -76,35 +72,35 @@ func main() {
 }
 
 // Решение
-//func getChampions(statistics [][]Statistic) Result {
-//	totalDays := len(statistics)
-//	resSteps := make(map[int]int)
-//	participation := make(map[int]int)
-//
-//	for _, day := range statistics {
-//		dayBeen := make(map[int]bool)
-//		for _, static := range day {
-//			resSteps[static.UserID] += static.Steps
-//			if !dayBeen[static.UserID] {
-//				participation[static.UserID]++
-//				dayBeen[static.UserID] = true
-//			}
-//		}
-//	}
-//
-//	maxStep := 0
-//	champions := []int{}
-//
-//	for user, day := range participation {
-//		if totalDays == day {
-//			if resSteps[user] > maxStep {
-//				maxStep = resSteps[user]
-//				champions = []int{user}
-//			} else if resSteps[user] == maxStep {
-//				champions = append(champions, user)
-//			}
-//		}
-//	}
-//
-//	return Result{UserIDs: champions, Steps: maxStep}
-//}
+func getChampions(statistics [][]Statistic) Result {
+	resSteps := make(map[int]int)
+	participation := make(map[int]int)
+
+	for _, day := range statistics {
+		dayBeen := make(map[int]bool)
+		for _, static := range day {
+			resSteps[static.UserID] += static.Steps
+			if !dayBeen[static.UserID] {
+				participation[static.UserID]++
+				dayBeen[static.UserID] = true
+			}
+		}
+	}
+
+	maxStep := 0
+	champions := []int{}
+	totalDays := len(statistics)
+
+	for user, day := range participation {
+		if totalDays == day {
+			if resSteps[user] > maxStep {
+				maxStep = resSteps[user]
+				champions = []int{user}
+			} else if resSteps[user] == maxStep {
+				champions = append(champions, user)
+			}
+		}
+	}
+
+	return Result{UserIDs: champions, Steps: maxStep}
+}
